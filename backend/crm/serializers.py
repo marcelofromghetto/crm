@@ -12,6 +12,15 @@ class OwnerRelatedModelSerializer(serializers.ModelSerializer):
                     field.queryset = Client.objects.filter(owner=request.user)
 
 class ClientSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(required=False, allow_blank=True, allow_null=True)
+    phone = serializers.CharField(max_length=40, required=False, allow_blank=True, allow_null=True)
+
+    def validate_email(self, value):
+        return value or ''
+
+    def validate_phone(self, value):
+        return value or ''
+
     class Meta:
         model = Client
         fields = ['id', 'full_name', 'email', 'phone', 'created_at']
