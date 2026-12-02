@@ -33,7 +33,7 @@ export default function App() {
   }
   async function addClient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const target = event.currentTarget; const form = new FormData(target);
-    try { await api('/api/clients/', { method: 'POST', body: JSON.stringify({ full_name: form.get('full_name'), email: form.get('email'), phone: form.get('phone') }) }); target.reset(); await refresh(); }
+    try { await api('/api/clients/', { method: 'POST', body: JSON.stringify({ full_name: form.get('full_name'), email: form.get('email'), phone: form.get('phone') || '' }) }); target.reset(); await refresh(); }
     catch (e) { setError(e instanceof Error ? e.message : 'Не удалось сохранить клиента'); }
   }
   async function addSession(event: FormEvent<HTMLFormElement>) {
