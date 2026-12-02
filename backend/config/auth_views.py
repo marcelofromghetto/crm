@@ -36,3 +36,21 @@ def me_view(request):
         return JsonResponse({'detail': 'Authentication credentials were not provided.'}, status=401)
     profile, _ = Profile.objects.get_or_create(user=request.user)
     return JsonResponse({'id': request.user.id, 'username': request.user.get_username(), 'profile': {'role': profile.role, 'timezone': profile.timezone}})
+
+
+@require_POST
+@csrf_protect
+def update_role_view(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({'detail': 'Требуется вход'}, status=401)
+    try:
+        payload = json.loads(request.body or '{}')
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Некорректный запрос'}, status=400)
+    role = payload.get('role')
+    if role not in Profile.Role.values:
+        return JsonResponse({'error': 'Недопустимый режим'}, status=400)
+    profile, _ = Profile.objects.get_or_create(user=request.user)
+    profile.role = role
+    profile.save(update_fields=['role'])
+    return JsonResponse({'role': profile.role, 'timezone': profile.timezone})
