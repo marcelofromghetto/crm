@@ -15,6 +15,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'schedule' | 'clients' | 'payments'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'schedule' | 'clients' | 'payments'>('overview');
 
   const refresh = useCallback(async () => {
     const [me, cs, ss, ps, income] = await Promise.all([
@@ -46,6 +47,7 @@ export default function App() {
     try { await api(`/api/payments/${payment.id}/`, { method: 'PATCH', body: JSON.stringify({ status: 'paid', paid_at: new Date().toISOString().slice(0, 10) }) }); await refresh(); }
     catch (e) { setError(e instanceof Error ? e.message : 'Не удалось обновить оплату'); }
   }
+  async function changeRole(role: 'psychologist' | 'tutor') { try { await api('/api/auth/role/', { method: 'POST', body: JSON.stringify({ role }) }); setUser((current) => current ? { ...current, profile: { ...current.profile, role } } : current); } catch (e) { setError(e instanceof Error ? e.message : 'Не удалось изменить режим'); } }
   async function logout() { await api('/api/auth/logout/', { method: 'POST', body: '{}' }); setUser(null); }
 
   if (!user) return <main className="login-wrap"><form className="login card" onSubmit={login}><Brand /><h1>Войти в Практику</h1><p>Используйте аккаунт, созданный в Django.</p><label>Логин<input name="username" autoComplete="username" required /></label><label>Пароль<input name="password" type="password" autoComplete="current-password" required /></label>{error && <p className="error">{error}</p>}<button className="primary" disabled={busy}>{busy ? 'Входим…' : 'Войти'}</button></form></main>;
@@ -53,7 +55,7 @@ export default function App() {
   const tutor = user.profile.role === 'tutor';
   const todaySessions = sessions.filter((s) => new Date(s.starts_at).toDateString() === new Date().toDateString()).length;
   const pending = payments.filter((p) => p.status === 'pending');
-  return <div className="app-shell"><aside className="sidebar"><Brand /><div className="role">{tutor ? 'Репетитор' : 'Психолог'}</div><nav>{([{ id: 'overview', label: 'Обзор' }, { id: 'schedule', label: 'Расписание' }, { id: 'clients', label: tutor ? 'Ученики' : 'Клиенты' }, { id: 'payments', label: 'Оплаты' }] as const).map((item) => <button key={item.id} type="button" className={activeTab === item.id ? 'active' : ''} onClick={() => setActiveTab(item.id)}>{item.label}</button>)}</nav><div className="sidebar-bottom"><span>{user.username}</span><button className="text-button" onClick={logout}>Выйти</button></div></aside>
+  return <div className="app-shell"><aside className="sidebar"><Brand /><label className="role">Режим работы<select value={user.profile.role} onChange={(event) => changeRole(event.target.value as 'psychologist' | 'tutor')}><option value="psychologist">Психолог</option><option value="tutor">Репетитор</option></select></label><nav>{([{ id: 'overview', label: 'Обзор' }, { id: 'schedule', label: 'Расписание' }, { id: 'clients', label: tutor ? 'Ученики' : 'Клиенты' }, { id: 'payments', label: 'Оплаты' }] as const).map((item) => <button key={item.id} type="button" className={activeTab === item.id ? 'active' : ''} onClick={() => setActiveTab(item.id)}>{item.label}</button>)}</nav><div className="sidebar-bottom"><span>{user.username}</span><button className="text-button" onClick={logout}>Выйти</button></div></aside>
     <main className="content"><header><div><p className="eyebrow">Рабочее пространство</p><h1>{({ overview: 'Добро пожаловать', schedule: 'Расписание', clients: tutor ? 'Ученики' : 'Клиенты', payments: 'Оплаты' })[activeTab]}</h1></div><div className="date-label">{new Intl.DateTimeFormat('ru-RU', { dateStyle: 'full' }).format(new Date())}</div></header>
       {error && <div className="notice" role="alert">{error}<button onClick={() => setError('')}>×</button></div>}
       <section className="metrics" style={{ display: activeTab === 'overview' ? 'grid' : 'none' }}><article className="card income"><span>Доход за неделю</span><strong>{overview ? rub(overview.income) : '—'}</strong><small>Только полученные оплаты · с {overview?.week_start ?? '—'} по {overview?.week_end ?? '—'}</small></article><article className="card metric"><span>Встреч сегодня</span><strong>{todaySessions}</strong></article><article className="card metric"><span>Ожидают оплаты</span><strong>{rub(pending.reduce((sum, p) => sum + Number(p.amount), 0))}</strong><small>{pending.length} платежа</small></article></section>
