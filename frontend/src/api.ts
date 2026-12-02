@@ -19,7 +19,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail || body.error || `Ошибка запроса (${response.status})`);
+    const details = Object.entries(body).map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(', ') : String(messages)}`).join('; ');
+    throw new Error(body.detail || body.error || details || `Ошибка запроса (${response.status})`);
   }
   return response.status === 204 ? undefined as T : response.json();
 }
